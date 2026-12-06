@@ -1,0 +1,6 @@
+dist/
+kiosk-plugin-sdk-1.jar
+*.class
+.idea/
+__pycache__/
+*.pyc

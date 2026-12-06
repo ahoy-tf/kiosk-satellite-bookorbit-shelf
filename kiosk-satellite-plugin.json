@@ -1,0 +1,145 @@
+{
+  "schemaVersion": 1,
+  "id": "bookorbit-finished-books",
+  "name": "BookOrbit Finished Books",
+  "version": "0.1.0",
+  "apiVersion": 1,
+  "minAndroidSdk": 24,
+  "minAppVersion": "2026.11.14",
+  "entryClass": "me.ahoy.kiosk.plugins.bookorbit.BookOrbitPlugin",
+  "description": "Show the books you finished in BookOrbit as a screensaver. Pick a time frame - this calendar year, the last 12 months, the last 90 days, all time or your own range - and choose a single-cover slideshow with title, author and finished date, or a shelf of covers like a photo album. Covers are fetched with a read-only BookOrbit API key and cached on the kiosk.",
+  "author": "ahoy-tf",
+  "license": "Apache-2.0",
+  "capabilities": [
+    "screensaver"
+  ],
+  "commands": [
+    { "id": "refresh", "title": "Refresh from BookOrbit" }
+  ],
+  "settings": [
+    {
+      "key": "serverUrl",
+      "type": "string",
+      "title": "Server address",
+      "default": "",
+      "group": "BookOrbit",
+      "description": "The base address of your BookOrbit server, such as https://books.example.com."
+    },
+    {
+      "key": "apiKey",
+      "type": "secret",
+      "title": "API key",
+      "default": "",
+      "group": "BookOrbit",
+      "description": "A read-only API key from Settings > You > API keys in BookOrbit. It starts with bok_ and is only sent to your own server."
+    },
+    {
+      "key": "period",
+      "type": "select",
+      "title": "Time frame",
+      "default": "This calendar year",
+      "options": [
+        "This calendar year",
+        "Last 12 months",
+        "Last 90 days",
+        "All time",
+        "Custom range"
+      ],
+      "group": "Which books",
+      "description": "Which finished books to show, by the day you finished them."
+    },
+    {
+      "key": "customStart",
+      "type": "string",
+      "title": "From",
+      "default": "",
+      "group": "Which books",
+      "visibleWhen": { "key": "period", "equals": "Custom range" },
+      "description": "First day to include, as YYYY-MM-DD, such as 2025-06-01."
+    },
+    {
+      "key": "customEnd",
+      "type": "string",
+      "title": "To",
+      "default": "",
+      "group": "Which books",
+      "visibleWhen": { "key": "period", "equals": "Custom range" },
+      "description": "Last day to include, as YYYY-MM-DD. Empty means today."
+    },
+    {
+      "key": "includeAbandoned",
+      "type": "boolean",
+      "title": "Include abandoned books",
+      "default": false,
+      "group": "Which books",
+      "description": "Also show books you marked abandoned. Books marked read or skimmed always show."
+    },
+    {
+      "key": "maxBooks",
+      "type": "number",
+      "input": "field",
+      "title": "Maximum books",
+      "default": 100,
+      "min": 1,
+      "max": 500,
+      "step": 1,
+      "group": "Which books",
+      "description": "The newest books the plugin loads. The slideshow shows them all; the shelf shows at most the shelf size."
+    },
+    {
+      "key": "shuffle",
+      "type": "boolean",
+      "title": "Shuffle order",
+      "default": false,
+      "group": "Which books",
+      "description": "Show the books in a random order each refresh instead of newest first."
+    },
+    {
+      "key": "slideSeconds",
+      "type": "number",
+      "title": "Seconds per book",
+      "default": 8,
+      "min": 3,
+      "max": 120,
+      "step": 1,
+      "group": "Slideshow",
+      "description": "How long each cover stays on screen before the next one fades in."
+    },
+    {
+      "key": "slideshowInfo",
+      "type": "boolean",
+      "title": "Show title and author",
+      "default": true,
+      "group": "Slideshow",
+      "description": "Show the book's title and authors over the cover."
+    },
+    {
+      "key": "slideshowDate",
+      "type": "boolean",
+      "title": "Show finished date",
+      "default": true,
+      "group": "Slideshow",
+      "description": "Show the day you finished the book next to the author."
+    },
+    {
+      "key": "slideshowCrop",
+      "type": "boolean",
+      "title": "Fill the screen",
+      "default": true,
+      "group": "Slideshow",
+      "description": "Crop covers to fill the screen. Turn off to show each whole cover with black bars instead."
+    },
+    {
+      "key": "gridMax",
+      "type": "number",
+      "input": "field",
+      "title": "Shelf size",
+      "default": 24,
+      "min": 4,
+      "max": 60,
+      "step": 1,
+      "group": "Finished books shelf",
+      "description": "The most covers the shelf draws at once."
+    }
+  ]
+}
