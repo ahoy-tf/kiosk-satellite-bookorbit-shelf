@@ -131,9 +131,9 @@ final class Library {
         if (current == null || stopped || attempt != run.get()) return;
         try {
             List<Book> collected = new ArrayList<>();
-            int page = 1;
+            int page = 0;
             int total = Integer.MAX_VALUE;
-            while (collected.size() < cfg.maxBooks && (page - 1) * PAGE_SIZE < total) {
+            while (collected.size() < cfg.maxBooks && page * PAGE_SIZE < total) {
                 if (stopped || attempt != run.get()) return;
                 JSONObject response = post(cfg, page);
                 total = response.optInt("total", 0);
