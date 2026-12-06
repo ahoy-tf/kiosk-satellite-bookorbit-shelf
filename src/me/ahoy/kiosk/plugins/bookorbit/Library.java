@@ -11,6 +11,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutorService;
@@ -35,6 +36,7 @@ final class Library {
     }
 
     private static final int PAGE_SIZE = 100;
+    private static final String SECRET_PLACEHOLDER = "__set__";
     private static final int MAX_RESPONSE_BYTES = 4 * 1024 * 1024;
     private static final int CONNECT_TIMEOUT_MS = 10_000;
     private static final int READ_TIMEOUT_MS = 30_000;
@@ -98,8 +100,8 @@ final class Library {
      * changed, so the caller knows to fetch again.
      */
     boolean configure(Map<String, Object> settings) {
-        Config next = Config.from(settings);
         Config previous = config;
+        Config next = Config.from(settings, previous.apiKey);
         config = next;
         return !next.sameQuery(previous);
     }
@@ -116,6 +118,16 @@ final class Library {
             current.status("Add your BookOrbit server address and API key to show your finished books.", false);
             return;
         }
+        if (!cfg.apiKey.startsWith(BookOrbitPlugin.KEY_PREFIX)) {
+            books = Collections.emptyList();
+            notifyListeners();
+            current.log("BookOrbit API key has an unexpected format: " + cfg.apiKey.length()
+                    + " characters, does not start with " + BookOrbitPlugin.KEY_PREFIX);
+            current.status("That API key does not look like a BookOrbit key. Copy the whole key from BookOrbit's API keys page; it starts with "
+                    + BookOrbitPlugin.KEY_PREFIX + ".", true);
+            return;
+        }
+        current.log("BookOrbit fetch: key " + cfg.apiKey.length() + " characters, period " + cfg.period);
         if (BookOrbitPlugin.PERIOD_CUSTOM.equals(cfg.period) && !Dates.customRangeValid(cfg.customStart, cfg.customEnd)) {
             books = Collections.emptyList();
             notifyListeners();
@@ -157,6 +169,9 @@ final class Library {
         } catch (IOException | JSONException | RuntimeException error) {
             if (!stopped && attempt == run.get()) {
                 String detail = error.getMessage() != null ? error.getMessage() : error.getClass().getSimpleName();
+                if (cfg.serverUrl.startsWith("https") && detail.contains("Handshake")) {
+                    detail += " - if your BookOrbit has no HTTPS, use an http:// address";
+                }
                 current.status("Could not reach BookOrbit: " + detail, true);
             }
         }
@@ -313,6 +328,10 @@ final class Library {
         }
 
         static Config from(Map<String, Object> settings) {
+            return from(settings, "");
+        }
+
+        static Config from(Map<String, Object> settings, String previousApiKey) {
             List<String> statuses = new ArrayList<>();
             statuses.add("read");
             statuses.add("skimmed");
@@ -320,9 +339,11 @@ final class Library {
             int maxBooks = number(settings.get("maxBooks"), 100, 1, 500);
             int slideSeconds = number(settings.get("slideSeconds"), 8, 3, 120);
             int gridMax = number(settings.get("gridMax"), 24, 4, 60);
+            String apiKey = apiKeyText(settings.get("apiKey"));
+            if (apiKey.equals(SECRET_PLACEHOLDER)) apiKey = apiKeyText(previousApiKey);
             return new Config(
                     text(settings.get("serverUrl")),
-                    text(settings.get("apiKey")),
+                    apiKey,
                     statuses,
                     label(settings.get("period"), BookOrbitPlugin.PERIOD_CALENDAR_YEAR),
                     text(settings.get("customStart")),
@@ -352,6 +373,25 @@ final class Library {
             if (!(value instanceof String)) return "";
             String trimmed = ((String) value).trim();
             while (trimmed.endsWith("/")) trimmed = trimmed.substring(0, trimmed.length() - 1);
+            return trimmed;
+        }
+
+        /**
+         * Cleans up a pasted key: Kiosk Satellite reports saved secrets as a placeholder in some
+         * flows, and people paste quotes or a scheme prefix around the token itself.
+         */
+        private static String apiKeyText(Object value) {
+            if (!(value instanceof String)) return "";
+            String trimmed = ((String) value).trim();
+            if (trimmed.length() >= 2) {
+                char first = trimmed.charAt(0);
+                char last = trimmed.charAt(trimmed.length() - 1);
+                if ((first == '"' && last == '"') || (first == '\'' && last == '\'')) trimmed = trimmed.substring(1, trimmed.length() - 1).trim();
+            }
+            String lowered = trimmed.toLowerCase(Locale.ROOT);
+            if (lowered.startsWith("authorization:")) trimmed = trimmed.substring(trimmed.indexOf(':') + 1).trim();
+            if (trimmed.toLowerCase(Locale.ROOT).startsWith("bearer ")) trimmed = trimmed.substring(7).trim();
+            else if (trimmed.toLowerCase(Locale.ROOT).startsWith("x-api-key:")) trimmed = trimmed.substring(trimmed.indexOf(':') + 1).trim();
             return trimmed;
         }
 

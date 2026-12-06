@@ -17,6 +17,7 @@ public final class BookOrbitPlugin implements KioskPlugin {
     static final String PERIOD_LAST_90 = "Last 90 days";
     static final String PERIOD_ALL = "All time";
     static final String PERIOD_CUSTOM = "Custom range";
+    static final String KEY_PREFIX = "bok_";
     static final String[] PERIODS = {
             PERIOD_CALENDAR_YEAR, PERIOD_LAST_12, PERIOD_LAST_90, PERIOD_ALL, PERIOD_CUSTOM,
     };

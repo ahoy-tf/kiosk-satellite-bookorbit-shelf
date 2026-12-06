@@ -46,7 +46,29 @@ public final class BookOrbitPluginTest {
         testPeriodRules();
         testStatuses();
         testFinishedOn();
+        testSecretPlaceholderAndPastes();
+        testBadKeyShapeHint();
         System.out.println("BookOrbitPluginTest passed");
+    }
+
+    static void testSecretPlaceholderAndPastes() {
+        Map<String, Object> settings = with(minimal(), "apiKey", "bok_real");
+        assert Library.Config.from(settings).apiKey.equals("bok_real");
+        assert Library.Config.from(with(minimal(), "apiKey", "__set__"), "bok_saved").apiKey.equals("bok_saved")
+                : "The __set__ placeholder must keep the previously saved key";
+        assert Library.Config.from(with(minimal(), "apiKey", "__set__")).apiKey.isEmpty();
+        assert Library.Config.from(with(minimal(), "apiKey", " Bearer bok_x ")).apiKey.equals("bok_x");
+        assert Library.Config.from(with(minimal(), "apiKey", "\"bok_x\"")).apiKey.equals("bok_x");
+        assert Library.Config.from(with(minimal(), "apiKey", "Authorization: Bearer bok_x")).apiKey.equals("bok_x");
+    }
+
+    static void testBadKeyShapeHint() throws Exception {
+        Host host = new Host();
+        BookOrbitPlugin plugin = new BookOrbitPlugin();
+        plugin.start(host, with(with(minimal(), "apiKey", "not-a-bookorbit-key"), "serverUrl", "http://books.example.com"));
+        assert host.status != null && host.status.contains("bok_") : "Expected a key-shape hint, got: " + host.status;
+        assert host.statusIsError : "A wrong-shaped key is an error";
+        plugin.stop();
     }
 
     static void testStartPublishesBothScreensavers() throws Exception {
